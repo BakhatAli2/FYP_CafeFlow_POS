@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 env:
-  AZURE_WEBAPP_NAME: cafeflow-app   # <-- apni Azure Web App ka naam yahan likhein
+  AZURE_WEBAPP_NAME: FYP_CafeFlow_POS   # <-- apni Azure Web App ka naam yahan likhein
 
 jobs:
   build-and-deploy:
