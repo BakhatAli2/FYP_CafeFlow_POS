@@ -1,0 +1,74 @@
+@model Settings
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Register";
+    var products = (List<ProductCard>)ViewBag.Products;
+    var tables = (List<CafeTable>)ViewBag.Tables;
+    var openBills = (List<OpenTableBillDto>)ViewBag.OpenTableBills;
+    int? selectedTableId = ViewBag.SelectedTableId;
+    var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+}
+<header class="page-head"><div><h1>Register</h1><div class="muted">Create an order and collect payment</div></div><a class="btn btn-outline-primary" asp-action="History">Order history</a></header>
+<section class="panel mb-3" id="open-table-bills" hidden="@(openBills.Count == 0)">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <h2 class="mb-0"><i class="bi bi-qr-code-scan"></i> Active table bills</h2>
+        <span class="muted small">Click a table to load its active order(s) for payment</span>
+    </div>
+    <div id="open-table-list" class="d-flex flex-wrap gap-2"></div>
+</section>
+<div class="pos-layout">
+<section aria-label="Catalog" class="register-catalog">
+    <div class="panel catalog-controls"><label for="catalog-search">Product or barcode</label><input id="catalog-search" class="form-control mb-3" placeholder="Search the menu or scan a barcode" autofocus>
+    <div id="category-filters" class="d-flex flex-wrap gap-2"><button class="btn btn-sm btn-primary" data-category="">All products</button>@foreach (var c in products.Select(p => p.Category).Distinct().Order()) { <button class="btn btn-sm btn-outline-primary" data-category="@c">@c</button> }</div></div>
+    <div id="catalog" class="catalog mt-3">
+    @foreach (var p in products)
+    {
+        <button type="button" class="product-tile" data-product="@p.Id" disabled="@(p.Stock == 0)">
+            @if (p.ImagePath is null) { <span class="product-art"><i class="bi bi-cup-hot"></i></span> }
+            else { <img src="@p.ImagePath" loading="lazy" alt=""> }
+            <span class="product-info"><small>@p.Category</small><strong>@p.Name</strong><span>@Model.Currency @p.SellingPrice.ToString("N2") <small class="float-end">@(p.Stock == 0 ? "Sold out" : $"{p.Stock} in stock")</small></span></span>
+        </button>
+    }
+    </div>
+    <p class="empty" id="no-products" hidden>No matching products.</p>
+</section>
+<section class="panel cart">
+<h2 class="cart-heading"><i class="bi bi-bag-check"></i> Current order <span id="cart-count" class="badge text-bg-light"></span></h2>
+<form id="checkout">
+@Html.AntiForgeryToken()
+<div id="table-bill-banner" class="alert alert-success py-2 px-3 mb-2 d-flex justify-content-between align-items-center gap-2" hidden>
+    <span id="table-bill-label"></span>
+    <button type="button" id="clear-table-bill" class="btn btn-sm btn-light">New walk-in</button>
+</div>
+<div class="row g-2">
+<div class="col"><label for="type">Order type</label><select id="type" class="form-select"><option value="0">Dine-in</option><option value="1">Takeaway</option><option value="2">Delivery</option></select></div>
+<div class="col" id="table-field"><label for="table">Table</label><select id="table" class="form-select" data-searchable><option value="">No table</option>@foreach (var t in tables) { <option value="@t.Id">@t.Name</option> }</select></div>
+</div>
+<label for="customer" class="mt-2">Customer</label><select id="customer" class="form-select" data-searchable><option value="">Walk-in</option></select>
+<div id="cart-lines" class="cart-lines"><p class="empty">Add products to start an order.</p></div>
+<div class="row g-2">
+<div class="col"><label for="discount">Discount %</label><input id="discount" type="number" min="0" max="@Model.MaxDiscountPercent.ToString(CultureInfo.InvariantCulture)" step="0.01" value="0" class="form-control"></div>
+<div class="col"><label for="redeem">Redeem points</label><input id="redeem" type="number" min="0" max="0" value="0" class="form-control"></div>
+</div>
+<label for="notes" class="mt-2">Order notes</label><textarea id="notes" class="form-control" maxlength="500" rows="2"></textarea>
+<label class="mt-2"><input id="priority" type="checkbox"> Priority kitchen order</label>
+<dl class="totals" id="totals"></dl>
+<div id="checkout-message" role="alert" class="text-danger"></div>
+<button id="payment-open" type="submit" class="btn btn-primary w-100" disabled><i class="bi bi-credit-card"></i> <span id="payment-label">Collect payment</span></button>
+</form>
+</section>
+</div>
+<dialog id="payment-dialog">
+<form id="payment-form">
+<header class="page-head"><h2>Payment</h2><button type="button" id="payment-close" class="btn btn-light" aria-label="Close">×</button></header>
+<p>Amount due <strong id="amount-due"></strong></p>
+<p class="muted">Complete card, wallet or transfer payments on your terminal before recording them here.</p>
+<div id="payments"></div>
+<button type="button" id="split" class="btn btn-sm btn-outline-primary mt-2">Add split payment</button>
+<button type="button" id="balance" class="btn btn-sm btn-light mt-2">Fill remaining amount</button>
+<div id="payment-error" role="alert" class="text-danger mt-2"></div>
+<button id="submit-payment" class="btn btn-primary w-100 mt-2">Record payment and open receipt</button>
+</form>
+</dialog>
+<script id="register-data" type="application/json">@Html.Raw(JsonSerializer.Serialize(new { products, customers = ViewBag.Customers, settings = Model, openBills, selectedTableId }, json))</script>
+@section Scripts { <script src="~/register.js" asp-append-version="true"></script> }

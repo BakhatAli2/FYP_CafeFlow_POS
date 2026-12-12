@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+.vs/
+*.user
+TestResults/
+CafeFlow.Web/wwwroot/uploads/

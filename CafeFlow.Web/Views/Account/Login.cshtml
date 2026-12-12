@@ -1,0 +1,14 @@
+@model LoginInput
+@{ ViewData["Title"] = "Sign in"; }
+<div class="login-layout">
+  <div class="login-art"><div class="brand"><span class="brand-mark"><i class="bi bi-cup-hot-fill"></i></span><strong>CafeFlow</strong></div><h1>Your cafe.<br>In one place.</h1><p>Register, kitchen, inventory and financial reporting.</p></div>
+  <section class="login-form">
+    <h2>Staff sign-in</h2>
+    <form method="post" asp-action="Login" asp-route-returnUrl="@Context.Request.Query["returnUrl"]">
+      <div asp-validation-summary="All" class="text-danger"></div>
+      <label asp-for="Email"></label><input asp-for="Email" type="email" class="form-control mb-3" required autocomplete="username">
+      <label asp-for="Password"></label><input asp-for="Password" class="form-control mb-4" required autocomplete="current-password">
+      <button class="btn btn-primary w-100">Sign in</button>
+    </form>
+  </section>
+</div>

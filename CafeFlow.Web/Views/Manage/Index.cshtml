@@ -1,0 +1,50 @@
+@model Grid
+@{ ViewData["Title"] = Model.Module.Title; var key = Model.Module.Key; var appendOnly = new[] { "purchases", "stock", "supplier-payments", "expenses" }.Contains(key); }
+<header class="page-head"><h1>@Model.Module.Title</h1>
+@if (Model.Module.Editable && key != "settings") { <a class="btn btn-primary" asp-action="Edit" asp-route-key="@key"><i class="bi bi-plus-lg"></i> @(appendOnly ? "Record entry" : "Add record")</a> }
+</header>
+@if (key == "stock") { <p class="muted">Use a positive quantity for stock-in and a negative quantity for stock-out. <a asp-controller="Reports" asp-action="Index" asp-route-kind="low">View low and out-of-stock products</a>.</p> }
+<section class="panel">
+<form method="get" class="filters mb-3"><label class="visually-hidden" for="query">Search</label><input id="query" name="q" value="@Model.Query" class="form-control" placeholder="Search records">
+@if (key == "products") {
+<select name="category" class="form-select" aria-label="Category"><option value="">All categories</option>@foreach (var c in Model.Labels["CategoryId"]) { <option value="@c.Key" selected="@(Model.Category?.ToString() == c.Key)">@c.Value</option> }</select>
+}
+<button class="btn btn-outline-primary">Search</button></form>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>ID</th>@foreach (var column in Model.Module.Columns) { <th>@ManageController.Label(column)</th> }@if (key == "products") { <th>Margin</th> }<th>Actions</th></tr></thead><tbody>
+@foreach (var row in Model.Rows)
+{
+<tr><td>@row.Id</td>
+@foreach (var column in Model.Module.Columns)
+{
+    var raw = Model.Module.Entity.GetProperty(column)!.GetValue(row);
+    var txt = Convert.ToString(raw, CultureInfo.InvariantCulture) ?? "";
+    if (Model.Labels.TryGetValue(column, out var choices) && choices.TryGetValue(txt, out var label)) { txt = label; }
+    else if (raw is decimal money) { txt = money.ToString("N2"); }
+    else if (raw is DateTime date) { txt = date.ToString("yyyy-MM-dd HH:mm"); }
+    else if (raw is bool flag) { txt = flag ? "Yes" : "No"; }
+    <td>@txt</td>
+}
+@if (row is Product product)
+{
+    <td>@(((product.SellingPrice - product.PurchasePrice) / product.SellingPrice).ToString("P1"))
+        @if (product.Stock <= product.MinimumStock) { <span class="badge text-bg-warning">@(product.Stock == 0 ? "Out of stock" : "Low stock")</span> }
+    </td>
+}
+<td><div class="d-flex gap-2">
+@if (key == "tables") { <a class="btn btn-sm btn-light" asp-controller="Waiter" asp-action="QrCodes" asp-route-tableId="@row.Id"><i class="bi bi-qr-code"></i> QR</a> }
+@if (key == "customers") { <a class="btn btn-sm btn-light" asp-action="CustomerProfile" asp-route-key="@key" asp-route-id="@row.Id">Profile</a> }
+@if (Model.Module.Editable && !appendOnly) { <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-key="@key" asp-route-id="@row.Id">Edit</a> }
+@if (Model.Module.Deletable || row is Product { Active: true })
+{
+    <form asp-action="Delete" asp-route-key="@key" asp-route-id="@row.Id" method="post" data-confirm="Remove this record from active use?"><button class="btn btn-sm btn-outline-danger">@(key == "products" ? "Archive" : "Delete")</button></form>
+}
+</div></td></tr>
+}
+</tbody></table></div>
+@if (Model.Rows.Count == 0) { <p class="empty">No matching records.</p> }
+<nav class="pager" aria-label="Pages">
+@if (Model.Page > 1) { <a asp-action="Index" asp-route-key="@key" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-page="@(Model.Page - 1)">Previous</a> }
+<span>Page @Model.Page</span>
+@if (Model.Rows.Count == 30) { <a asp-action="Index" asp-route-key="@key" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-page="@(Model.Page + 1)">Next</a> }
+</nav>
+</section>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CafeFlow.Mobile.MainPage"
+             Title="CafeFlow"
+             BackgroundColor="#0b0d1a">
+    <Grid RowDefinitions="Auto,Auto,*">
+        <HorizontalStackLayout Grid.Row="0" Padding="8,6" Spacing="8" BackgroundColor="#090b15">
+            <Button Text="Back" Clicked="OnBackClicked" BackgroundColor="#1b1c32" TextColor="#f2f1fc" CornerRadius="8" HeightRequest="36" Padding="10,0" />
+            <Button Text="Reload" Clicked="OnReloadClicked" BackgroundColor="#1b1c32" TextColor="#f2f1fc" CornerRadius="8" HeightRequest="36" Padding="10,0" />
+            <Button Text="Home" Clicked="OnHomeClicked" BackgroundColor="#1b1c32" TextColor="#f2f1fc" CornerRadius="8" HeightRequest="36" Padding="10,0" />
+            <Button Text="Server URL" Clicked="OnToggleSettingsClicked" BackgroundColor="#6235e4" TextColor="White" CornerRadius="8" HeightRequest="36" Padding="12,0" />
+        </HorizontalStackLayout>
+
+        <VerticalStackLayout x:Name="SettingsPanel" Grid.Row="1" Padding="12" Spacing="8" BackgroundColor="#121425" IsVisible="False">
+            <Label Text="CafeFlow Server URL (LAN IP or HTTPS domain)" TextColor="#c5c3d9" FontSize="13" />
+            <Entry x:Name="UrlEntry" Placeholder="http://192.168.1.50:5142" TextColor="#f2f1fc" PlaceholderColor="#9190aa" BackgroundColor="#191b30" Keyboard="Url" />
+            <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                <CheckBox x:Name="DevCertCheck" Color="#7c4ef5" />
+                <Label Text="Trust local dev HTTPS certificate (dev testing only)" TextColor="#c5c3d9" FontSize="12" VerticalTextAlignment="Center" />
+            </HorizontalStackLayout>
+            <Button Text="Save and Connect" Clicked="OnSaveUrlClicked" BackgroundColor="#7644e8" TextColor="White" CornerRadius="8" />
+        </VerticalStackLayout>
+
+        <Grid Grid.Row="2">
+            <WebView x:Name="PortalWebView" Navigating="OnNavigating" Navigated="OnNavigated" />
+            <VerticalStackLayout x:Name="OfflineBanner" IsVisible="False" VerticalOptions="Center" HorizontalOptions="Center" Padding="24" Spacing="12" BackgroundColor="#121425">
+                <Label Text="Cannot reach CafeFlow server" TextColor="#f2f1fc" FontSize="18" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                <Label x:Name="ErrorDetails" TextColor="#a6a4bb" FontSize="13" HorizontalTextAlignment="Center" />
+                <Button Text="Retry" Clicked="OnReloadClicked" BackgroundColor="#7644e8" TextColor="White" CornerRadius="8" />
+                <Button Text="Change Server URL" Clicked="OnToggleSettingsClicked" BackgroundColor="#1b1c32" TextColor="#f2f1fc" CornerRadius="8" />
+            </VerticalStackLayout>
+        </Grid>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1730">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="~/manifest.webmanifest">
+<link rel="icon" href="~/icons/icon.svg" type="image/svg+xml">
+<title>@(ViewData["Title"] ?? "Workspace") · CafeFlow</title>
+<link rel="stylesheet" href="~/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="~/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="~/site.css" asp-append-version="true">
+<link rel="stylesheet" href="~/operations.css" asp-append-version="true">
+</head>
+<body>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <aside class="sidebar" id="navigation">
+        <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark"><i class="bi bi-cup-hot-fill"></i></span><strong>CafeFlow</strong></a>
+        <nav aria-label="Main navigation">
+            @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Manager))
+            {
+                <a asp-controller="Home" asp-action="Index"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+            }
+            @if (Roles.Sales.Split(',').Any(User.IsInRole))
+            {
+                <a asp-controller="Pos" asp-action="Index"><i class="bi bi-cart3"></i> Register</a>
+                <a asp-controller="Pos" asp-action="History"><i class="bi bi-receipt"></i> Order history</a>
+            }
+            @if (Roles.Service.Split(',').Any(User.IsInRole))
+            {
+                <a asp-controller="Waiter" asp-action="Index"><i class="bi bi-bell"></i> Waiter portal</a>
+            }
+            @if (Roles.TableAccess.Split(',').Any(User.IsInRole))
+            {
+                <a asp-controller="Waiter" asp-action="QrCodes"><i class="bi bi-qr-code"></i> Table QR codes</a>
+            }
+            @if (Roles.Preparation.Split(',').Any(User.IsInRole))
+            {
+                <a asp-controller="Kitchen" asp-action="Index"><i class="bi bi-stopwatch"></i> Kitchen display</a>
+            }
+            @if (Roles.Stock.Split(',').Any(User.IsInRole))
+            {
+                <a asp-controller="Reports" asp-action="Index"><i class="bi bi-bar-chart-line"></i> Reports</a>
+            }
+            <div class="nav-caption">MANAGEMENT</div>
+            @{ var managementIcons = new Dictionary<string, string> {
+                ["categories"] = "folder", ["products"] = "box", ["customers"] = "person-lines-fill",
+                ["tables"] = "grid-3x3-gap", ["reservations"] = "calendar-check", ["employees"] = "person-badge",
+                ["attendance"] = "calendar2-week", ["suppliers"] = "truck", ["purchases"] = "cart-plus",
+                ["supplier-payments"] = "wallet2", ["stock"] = "boxes", ["prices"] = "tags",
+                ["loyalty"] = "stars", ["expense-categories"] = "folder2", ["expenses"] = "cash-stack",
+                ["settings"] = "gear", ["audit"] = "clock-history"
+            }; }
+            @foreach (var module in ManageController.Modules.Where(m => m.Roles.Split(',').Any(User.IsInRole)))
+            {
+                <a href="@Url.Action("Index", "Manage", new { key = module.Key })"><i class="bi bi-@(managementIcons.GetValueOrDefault(module.Key, "circle"))"></i> @module.Title</a>
+            }
+            @if (User.IsInRole(Roles.Admin))
+            {
+                <a asp-controller="Database" asp-action="Index"><i class="bi bi-database"></i> Database connections</a>
+                <a asp-controller="Account" asp-action="Users"><i class="bi bi-people"></i> Staff accounts</a>
+            }
+        </nav>
+    </aside>
+    <header class="topbar">
+        <button class="btn btn-light menu-toggle" type="button" aria-controls="navigation" aria-expanded="false"><i class="bi bi-list"></i> Menu</button>
+        <span class="topbar-label"><i class="bi bi-grid"></i> &nbsp; @(ViewData["Title"] ?? "Cafe operations")</span>
+        <div class="identity"><i class="bi bi-person-fill identity-avatar" aria-hidden="true"></i><span>@User.Identity.Name</span><a class="btn btn-sm btn-outline-secondary" asp-controller="Account" asp-action="ChangePassword" title="Change password" aria-label="Change password"><i class="bi bi-key"></i></a><form asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-sm btn-outline-secondary">Sign out</button></form></div>
+    </header>
+}
+<main class="@(User.Identity?.IsAuthenticated == true ? "workspace" : "public-space")">
+    @if (TempData["Error"] is string error)
+    { <div class="alert alert-danger flash" role="alert">@error</div> }
+    @if (TempData["Success"] is string success)
+    { <div class="alert alert-success flash" role="status">@success</div> }
+    @RenderBody()
+</main>
+<script src="~/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

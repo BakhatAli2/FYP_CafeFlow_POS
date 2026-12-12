@@ -1,0 +1,4 @@
+@{ ViewData["Title"] = "Kitchen display"; }
+<header class="page-head"><h1>Kitchen display</h1><span class="live-label"><span></span> Refreshes every 5 seconds</span></header>
+<div id="kitchen-board" data-url="@Url.Action("Board")" aria-busy="true"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading orders</span></div></div>
+@section Scripts { <script src="~/kitchen.js" asp-append-version="true"></script> }

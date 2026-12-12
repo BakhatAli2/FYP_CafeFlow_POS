@@ -1,0 +1,80 @@
+@model Settings
+@using System.Text.Json
+@{
+    var table = (CafeTable)ViewBag.Table;
+    var products = (List<ProductCard>)ViewBag.Products;
+    var activeOrders = (List<TableOrderStatusDto>)ViewBag.ActiveOrders;
+    var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    ViewData["Title"] = $"{table.Name} Menu";
+}
+<div class="qr-mobile-shell" id="qr-app" data-token="@table.QrToken">
+    <header class="qr-header panel">
+        <div class="d-flex align-items-center gap-2">
+            <span class="brand-mark"><i class="bi bi-cup-hot-fill"></i></span>
+            <div>
+                <h1 class="qr-title">@Model.Name</h1>
+                <div class="muted small">@table.Name · Seats @table.Capacity · Mobile Table Ordering</div>
+            </div>
+        </div>
+        <span class="badge text-bg-light">Table QR</span>
+    </header>
+
+    <section class="panel qr-tracker" id="order-tracker" hidden="@(activeOrders.Count == 0)">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="mb-0"><i class="bi bi-activity"></i> Live order status</h2>
+            <span class="live-label"><span></span> Auto-updating</span>
+        </div>
+        <div id="tracker-list" class="d-grid gap-2"></div>
+    </section>
+
+    <section class="panel qr-controls">
+        <label for="qr-search">Search menu</label>
+        <input id="qr-search" type="search" class="form-control mb-2" placeholder="Search coffee, bakery, drinks...">
+        <div id="qr-categories" class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-primary" data-category="">All</button>
+            @foreach (var cat in products.Select(p => p.Category).Distinct().Order())
+            {
+                <button type="button" class="btn btn-sm btn-outline-primary" data-category="@cat">@cat</button>
+            }
+        </div>
+    </section>
+
+    <section id="qr-catalog" class="qr-catalog" aria-label="Menu items">
+        @foreach (var p in products)
+        {
+            <article class="qr-item-card @(p.Stock == 0 ? "sold-out" : "")" data-product="@p.Id">
+                @if (p.ImagePath is null) { <div class="product-art"><i class="bi bi-cup-hot"></i></div> }
+                else { <img src="@p.ImagePath" loading="lazy" alt="@p.Name"> }
+                <div class="qr-item-body">
+                    <small class="muted">@p.Category</small>
+                    <strong>@p.Name</strong>
+                    <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
+                        <span class="fw-bold">@Model.Currency @p.SellingPrice.ToString("N2")</span>
+                        <button type="button" class="btn btn-sm btn-primary qr-add" data-add="@p.Id" disabled="@(p.Stock == 0)">@(p.Stock == 0 ? "Sold out" : "Add")</button>
+                    </div>
+                </div>
+            </article>
+        }
+    </section>
+    <p class="empty text-center" id="qr-empty" hidden>No matching menu items.</p>
+
+    <section class="panel qr-cart-panel" id="qr-cart-section">
+        <form id="qr-order-form">
+            @Html.AntiForgeryToken()
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="mb-0"><i class="bi bi-bag"></i> Your table order</h2>
+                <span id="qr-cart-badge" class="badge text-bg-light">0 items</span>
+            </div>
+            <div id="qr-cart-lines" class="cart-lines"><p class="empty">Tap Add on items above to start ordering.</p></div>
+            <div class="row g-2 mt-1">
+                <div class="col-12 col-sm-6"><label for="qr-guest">Your name (optional)</label><input id="qr-guest" class="form-control" maxlength="120" placeholder="e.g. Ali"></div>
+                <div class="col-12 col-sm-6"><label for="qr-notes">Special instructions</label><input id="qr-notes" class="form-control" maxlength="500" placeholder="Less ice, extra hot..."></div>
+            </div>
+            <dl class="totals mt-3" id="qr-totals"></dl>
+            <div id="qr-feedback" role="alert" class="mb-2"></div>
+            <button type="submit" id="qr-submit" class="btn btn-primary w-100 py-2" disabled>Send order to waiter</button>
+        </form>
+    </section>
+</div>
+<script id="qr-menu-data" type="application/json">@Html.Raw(JsonSerializer.Serialize(new { products, settings = Model, activeOrders }, json))</script>
+@section Scripts { <script src="~/table-order.js" asp-append-version="true"></script> }

@@ -1,0 +1,65 @@
+@model List<Order>
+@{
+    var lanes = new (string Key, string Title, string Icon, OrderStatus[] Statuses)[]
+    {
+        ("Pending", "Pending / Confirmed", "inbox", [OrderStatus.Pending, OrderStatus.SentToKitchen]),
+        ("Preparing", "Preparing", "hourglass-split", [OrderStatus.Preparing]),
+        ("Ready", "Ready", "check-circle", [OrderStatus.Ready]),
+        ("Completed", "Served / Completed", "check2-all", [OrderStatus.Served, OrderStatus.Completed])
+    };
+}
+<div class="kitchen-lanes">
+@foreach (var lane in lanes)
+{
+    var orders = Model.Where(o => lane.Statuses.Contains(o.Status)).ToList();
+    <section class="lane" data-status="@lane.Key"><h2><i class="bi bi-@lane.Icon"></i> @lane.Title <span class="badge text-bg-light">@orders.Count</span></h2>
+    @if (orders.Count == 0) { <p class="empty">No orders</p> }
+    @foreach (var o in orders)
+    {
+        <article class="kitchen-card">
+            <header><strong>#@o.Id</strong><small>@o.Type @o.CafeTable?.Name · @o.Status</small></header>
+            <div class="d-flex gap-1 flex-wrap mt-1">
+                @if (o.Priority) { <span class="badge text-bg-danger">Priority</span> }
+                @if (o.Source == OrderSource.QrTable) { <span class="badge text-bg-light">QR Table</span> }
+                @if (!o.IsPaid) { <span class="badge text-bg-warning">Unpaid</span> }
+            </div>
+            <p class="muted mt-2 mb-2">@Math.Max(0, (int)((o.ReadyUtc ?? DateTime.UtcNow) - (o.PreparingUtc ?? o.CreatedUtc)).TotalMinutes) min @(o.PreparingUtc.HasValue ? "prep" : "waiting")</p>
+            <ul>
+            @foreach (var item in o.Items)
+            {
+                <li class="d-flex justify-content-between align-items-center gap-2">
+                    <span><strong class="order-quantity">@item.Quantity ×</strong> @item.ProductName</span>
+                    @if (item.Status is OrderStatus.Pending or OrderStatus.SentToKitchen or OrderStatus.Preparing)
+                    {
+                        <form asp-action="AdvanceItem" method="post" class="m-0">
+                            <input type="hidden" name="orderId" value="@o.Id">
+                            <input type="hidden" name="itemId" value="@item.Id">
+                            <input type="hidden" name="expected" value="@item.Status">
+                            <button class="btn btn-sm btn-light py-0 px-2" title="Advance item">@(item.Status == OrderStatus.Preparing ? "Ready" : "Cook")</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <small class="muted">@item.Status</small>
+                    }
+                </li>
+            }
+            </ul>
+            @if (!string.IsNullOrWhiteSpace(o.Notes)) { <p class="order-note">@o.Notes</p> }
+            @if (o.Status is OrderStatus.Pending or OrderStatus.SentToKitchen or OrderStatus.Preparing)
+            {
+                <form asp-action="Advance" method="post"><input type="hidden" name="id" value="@o.Id"><input type="hidden" name="expected" value="@o.Status"><button class="btn btn-sm btn-primary w-100">@(o.Status is OrderStatus.Pending or OrderStatus.SentToKitchen ? "Start preparation" : "Mark ready")</button></form>
+            }
+            else if (o.Status == OrderStatus.Ready && o.IsPaid)
+            {
+                <form asp-action="Advance" method="post"><input type="hidden" name="id" value="@o.Id"><input type="hidden" name="expected" value="@o.Status"><button class="btn btn-sm btn-primary w-100">Complete order</button></form>
+            }
+            else if (o.Status == OrderStatus.Ready)
+            {
+                <div class="muted small text-center">Ready for waiter to serve</div>
+            }
+        </article>
+    }
+    </section>
+}
+</div>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><UserSecretsId>CafeFlow-Web-Local</UserSecretsId></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CafeFlow.Infrastructure/CafeFlow.Infrastructure.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
+    <PackageReference Include="ClosedXML" Version="0.105.0" />
+    <PackageReference Include="MongoDB.Driver" Version="3.8.1" />
+    <PackageReference Include="QRCoder" Version="1.9.0" />
+    <PackageReference Include="SharpCompress" Version="0.49.1" />
+  </ItemGroup>
+</Project>

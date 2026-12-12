@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../CafeFlow.Domain/CafeFlow.Domain.csproj" />
+  </ItemGroup>
+</Project>

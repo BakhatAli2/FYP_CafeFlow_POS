@@ -1,0 +1,43 @@
+@model List<TableQrCard>
+@{
+    ViewData["Title"] = "Table QR codes";
+    int? selectedTableId = ViewBag.SelectedTableId;
+    string cafeName = ViewBag.CafeName ?? "CafeFlow";
+}
+<header class="page-head no-print">
+    <div><h1>Table QR codes</h1><div class="muted">Print and place on each table for mobile self-ordering</div></div>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (selectedTableId.HasValue)
+        {
+            <a class="btn btn-light" asp-action="QrCodes">Show all tables</a>
+        }
+        <button type="button" class="btn btn-primary" data-print><i class="bi bi-printer"></i> Print QR cards</button>
+    </div>
+</header>
+@if (Model.Count == 0)
+{
+    <section class="panel"><p class="empty">No cafe tables found. Create tables in <a href="/manage/tables">Cafe tables</a> first.</p></section>
+}
+else
+{
+    <div class="qr-grid">
+        @foreach (var card in Model)
+        {
+            <article class="panel qr-card">
+                <div class="muted small">@cafeName · Scan to order</div>
+                <h2 class="mt-1 mb-2">@card.Table.Name <small class="muted">(@card.Table.Capacity seats)</small></h2>
+                <div class="qr-box"><img src="@card.SvgDataUri" alt="QR code for @card.Table.Name" class="qr-img"></div>
+                <div class="mt-2 small muted text-break">@card.OrderUrl</div>
+                <div class="d-flex gap-2 mt-3 no-print flex-wrap justify-content-center">
+                    <a class="btn btn-sm btn-outline-primary" href="/order/@card.Table.QrToken" target="_blank" rel="noopener">Open menu</a>
+                    @if (Roles.Service.Split(',').Any(User.IsInRole))
+                    {
+                        <form asp-action="RegenerateQr" asp-route-id="@card.Table.Id" method="post" data-confirm="Regenerate QR token? Old printed QR codes for this table will stop working.">
+                            <button class="btn btn-sm btn-outline-secondary">Regenerate</button>
+                        </form>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}

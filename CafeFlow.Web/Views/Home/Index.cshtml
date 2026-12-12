@@ -1,0 +1,40 @@
+@model Dashboard
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Dashboard";
+    var kpis = new (string Label, string Value, string Icon)[]
+    {
+        ("Today's sales", $"{Model.Settings.Currency} {Model.Today:N2}", "cash-stack"),
+        ("Orders · 30 days", Model.Orders.ToString("N0"), "bag-check"),
+        ("Revenue · 30 days", Model.Revenue.ToString("N2"), "graph-up-arrow"),
+        ("Expenses · 30 days", Model.Expense.ToString("N2"), "wallet2"),
+        ("Net profit · 30 days", Model.Profit.ToString("N2"), "pie-chart"),
+        ("Average order · 30 days", Model.Average.ToString("N2"), "receipt"),
+        ("Active products", Model.Products.ToString("N0"), "box-seam"),
+        ("Low or out of stock", Model.Low.ToString("N0"), "exclamation-circle")
+    };
+}
+<header class="page-head"><div><h1>Operations dashboard</h1><span class="muted">@Model.Settings.Name · @Model.Settings.Currency</span></div><a class="btn btn-primary" asp-controller="Pos" asp-action="Index">Open register</a></header>
+<div class="metric-grid dashboard-metrics">@foreach (var k in kpis) { <article><i class="bi bi-@k.Icon"></i><small>@k.Label</small><strong>@k.Value</strong></article> }</div>
+<div class="dashboard-grid mt-4">
+<section class="panel span-2"><div class="dashboard-hero"><h2>Revenue overview</h2><span class="dashboard-period"><i class="bi bi-calendar3"></i> &nbsp; Last 30 days</span></div><p class="muted">Last 30 days · next-day estimate @Model.Forecast.ToString("N2")</p><div class="chart"><canvas id="daily-chart" aria-label="Daily net revenue" role="img"></canvas></div></section>
+<section class="panel"><h2>Payment methods</h2><div class="chart"><canvas id="tenders-chart" aria-label="Payment transactions by method" role="img"></canvas></div></section>
+<section class="panel"><h2>Weekly revenue</h2><div class="chart"><canvas id="weekly-chart" aria-label="Weekly net revenue" role="img"></canvas></div></section>
+<section class="panel"><h2>Monthly revenue</h2><div class="chart"><canvas id="monthly-chart" aria-label="Monthly net revenue" role="img"></canvas></div></section>
+<section class="panel"><h2>Order status</h2><div class="chart"><canvas id="status-chart" aria-label="Orders by status" role="img"></canvas></div></section>
+<section class="panel"><h2>Quick actions</h2><div class="dashboard-actions">
+<a asp-controller="Pos" asp-action="Index"><i class="bi bi-cart3"></i> Open register <i class="bi bi-chevron-right"></i></a>
+<a asp-controller="Manage" asp-action="Edit" asp-route-key="products"><i class="bi bi-box"></i> Add product <i class="bi bi-chevron-right"></i></a>
+<a asp-controller="Manage" asp-action="Edit" asp-route-key="purchases"><i class="bi bi-truck"></i> Record purchase <i class="bi bi-chevron-right"></i></a>
+<a asp-controller="Reports" asp-action="Index" asp-route-kind="low"><i class="bi bi-exclamation-triangle"></i> View low stock <i class="bi bi-chevron-right"></i></a>
+</div></section>
+<section class="panel"><h2>Best sellers</h2><table class="table"><thead><tr><th>Product</th><th>Units</th></tr></thead><tbody>@foreach (var r in Model.ProductsSold) { <tr><td>@r.Name</td><td>@r.Count</td></tr> }</tbody></table>
+@if (Model.ProductsSold.Count == 0) { <p class="empty">No sales recorded.</p> }</section>
+<section class="panel"><h2>Recent orders</h2><table class="table"><thead><tr><th>Order</th><th>Status</th><th>Total</th></tr></thead><tbody>@foreach (var o in Model.Recent) { <tr><td><a asp-controller="Pos" asp-action="Receipt" asp-route-id="@o.Id">#@o.Id</a></td><td>@o.Status</td><td>@o.Total.ToString("N2")</td></tr> }</tbody></table></section>
+<section class="panel"><h2>Recent transactions</h2><table class="table"><thead><tr><th>Order</th><th>Tender</th><th>Amount</th></tr></thead><tbody>@foreach (var r in Model.Transactions) { <tr><td>#@r.OrderId</td><td>@r.Method</td><td>@((r.Reversal ? -r.Amount : r.Amount).ToString("N2"))</td></tr> }</tbody></table></section>
+</div>
+<script id="dashboard-data" type="application/json">@Html.Raw(JsonSerializer.Serialize(new { Model.RevenueDays, Model.RevenueWeeks, Model.RevenueMonths, Model.Tenders, Model.Statuses }, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+@section Scripts {
+    <script src="~/vendor/chart.umd.min.js"></script>
+    <script src="~/dashboard.js" asp-append-version="true"></script>
+}

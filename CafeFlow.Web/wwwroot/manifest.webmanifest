@@ -1,0 +1,17 @@
+{
+  "name": "CafeFlow POS & Table Ordering",
+  "short_name": "CafeFlow",
+  "description": "Smart Cafe POS, Waiter Portal, Kitchen Display, and QR Table Ordering",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0d1a",
+  "theme_color": "#0a1730",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+@model Editor
+@using System.ComponentModel.DataAnnotations
+@using System.Reflection
+@{ ViewData["Title"] = Model.Module.Title; var key = Model.Module.Key; }
+<header class="page-head"><h1>@(Model.Row.Id == 0 ? "New record" : "Edit record") <small>@Model.Module.Title</small></h1></header>
+<section class="panel form-panel">
+<form asp-action="Save" asp-route-key="@key" asp-route-id="@(Model.Row.Id == 0 ? null : Model.Row.Id)" method="post" enctype="multipart/form-data">
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<div class="row g-3">
+@foreach (var name in Model.Module.Fields)
+{
+    var field = Model.Module.Entity.GetProperty(name)!;
+    var current = field.GetValue(Model.Row);
+    var type = field.PropertyType;
+    var value = current switch { DateTime time => time.ToString("yyyy-MM-ddTHH:mm"), DateOnly day => day.ToString("yyyy-MM-dd"), _ => Convert.ToString(current, CultureInfo.InvariantCulture) };
+    var required = field.GetCustomAttribute<RequiredAttribute>() is not null || (type.IsValueType && type != typeof(bool));
+    var range = field.GetCustomAttribute<RangeAttribute>();
+    <div class="col-md-6">
+    <label for="@name">@ManageController.Label(name)</label>
+    @if (Model.Choices.TryGetValue(name, out var options))
+    {
+        <select id="@name" name="@name" class="form-select" required="@required" data-searchable>
+        <option value="">Select…</option>
+        @foreach (var c in options) { <option value="@c.Value" selected="@(value == c.Value)">@c.Label</option> }
+        </select>
+    }
+    else if (type.IsEnum)
+    {
+        <select id="@name" name="@name" class="form-select">
+        @foreach (var option in Enum.GetNames(type)) { <option selected="@(value == option)">@option</option> }
+        </select>
+    }
+    else if (type == typeof(bool))
+    {
+        <select id="@name" name="@name" class="form-select"><option value="true" selected="@(current is true)">Yes</option><option value="false" selected="@(current is false)">No</option></select>
+    }
+    else
+    {
+        var inputType = type == typeof(DateTime) ? "datetime-local" : type == typeof(DateOnly) ? "date" :
+            type == typeof(decimal) || type == typeof(int) ? "number" : name == "Email" ? "email" : "text";
+        var step = type == typeof(decimal) ? "0.01" : null;
+        <input id="@name" name="@name" type="@inputType" value="@value" class="form-control" required="@required" step="@step" min="@range?.Minimum" max="@range?.Maximum" maxlength="@(field.GetCustomAttribute<StringLengthAttribute>()?.MaximumLength)">
+    }
+    </div>
+}
+@if (key == "products")
+{
+    <div class="col-md-6"><label for="image">Product image</label><input id="image" name="image" type="file" class="form-control" accept="image/jpeg,image/png"></div>
+}
+</div>
+<div class="mt-4 d-flex gap-3"><button class="btn btn-primary">Save changes</button><a class="btn btn-light" asp-action="Index" asp-route-key="@key">Cancel</a></div>
+</form></section>

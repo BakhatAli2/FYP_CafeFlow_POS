@@ -1,0 +1,17 @@
+@model DatabaseStatus
+@{ ViewData["Title"] = "Database connections"; }
+<header class="page-head"><div><h1>Database connections</h1><p class="muted mb-0">Live status of CafeFlow storage</p></div><a class="btn btn-outline-primary" asp-action="Index"><i class="bi bi-arrow-clockwise"></i> Refresh</a></header>
+<div class="row g-3">
+<div class="col-md-6"><section class="panel db-card">
+    <i class="bi bi-database db-icon"></i><h2>SQL Server</h2>
+    <p class="muted">Primary database for sales, inventory, staff accounts and reports.</p>
+    <span class="db-state @(Model.SqlReady ? "db-online" : "")">@(Model.SqlReady ? "Connected" : "Unavailable")</span>
+</section></div>
+<div class="col-md-6"><section class="panel db-card">
+    <i class="bi bi-database-check db-icon"></i><h2>MongoDB</h2>
+    <p class="muted">Stores a copy of the activity log. Collection <code>@(Model.MongoDatabase).activity</code>.</p>
+    <span class="db-state @(Model.ActivityCount.HasValue ? "db-online" : "")">@Model.MongoStatus</span>
+    @if (Model.ActivityCount is long count) { <p class="mt-3 mb-0"><strong>@count.ToString("N0")</strong> activity records</p> }
+    else { <p class="mt-3 mb-0 muted">Run <code>Setup-MongoDB.ps1</code> from the solution folder, then restart CafeFlow.</p> }
+</section></div>
+</div>

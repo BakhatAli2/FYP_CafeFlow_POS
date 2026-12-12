@@ -1,0 +1,34 @@
+@model Order
+@{
+    ViewData["Title"] = "Receipt";
+    var settings = (Settings)ViewBag.Settings;
+    var groupOrders = (List<Order>?)ViewBag.GroupOrders ?? new List<Order> { Model };
+    var allItems = groupOrders.SelectMany(o => o.Items).ToList();
+    var allPayments = groupOrders.SelectMany(o => o.Payments).OrderBy(x => x.Id).ToList();
+    var subtotal = groupOrders.Sum(o => o.Subtotal);
+    var discount = groupOrders.Sum(o => o.Discount);
+    var service = groupOrders.Sum(o => o.Service);
+    var tax = groupOrders.Sum(o => o.Tax);
+    var total = groupOrders.Sum(o => o.Total);
+}
+<header class="page-head no-print"><h1>Receipt</h1><div class="d-flex gap-2"><a class="btn btn-light" asp-action="Index">Register</a><button type="button" class="btn btn-primary" data-print><i class="bi bi-printer"></i> Print receipt</button></div></header>
+<article class="panel receipt">
+<div class="receipt-brand"><i class="bi bi-cup-hot-fill"></i><h2>@settings.Name</h2></div>
+<p class="receipt-number">@(groupOrders.Count > 1 ? $"{Model.Number} (+{groupOrders.Count - 1} table round(s))" : Model.Number)</p>
+<p>@((Model.PaidUtc ?? Model.CreatedUtc).AddMinutes(settings.TimezoneMinutes).ToString("yyyy-MM-dd HH:mm")) · @Model.Type · @Model.Status<br>Cashier @Model.CashierName<br>@(Model.Customer?.Name ?? "Walk-in") @Model.CafeTable?.Name</p>
+<table class="table"><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>
+@foreach (var i in allItems) { <tr><td>@i.ProductName</td><td>@i.Quantity</td><td>@((i.UnitPrice * i.Quantity).ToString("N2"))</td></tr> }
+</tbody></table>
+<dl class="totals"><div><dt>Subtotal</dt><dd>@subtotal.ToString("N2")</dd></div><div><dt>Discount</dt><dd>@discount.ToString("N2")</dd></div><div><dt>Service</dt><dd>@service.ToString("N2")</dd></div><div><dt>Tax</dt><dd>@tax.ToString("N2")</dd></div><div><dt>Total</dt><dd>@Model.Currency @total.ToString("N2")</dd></div></dl>
+@foreach (var payment in allPayments) { <p class="mb-1">@payment.Method @(payment.Reversal ? "refund" : "payment") · @payment.Amount.ToString("N2") @payment.Reference</p> }
+@if (Model.RefundReason is not null) { <p>Reversal reason · @Model.RefundReason</p> }
+</article>
+@if (Model.RefundedUtc is null && Roles.Management.Split(',').Any(User.IsInRole))
+{
+<section class="panel receipt mt-3 no-print"><h2>Reverse order</h2><p>Confirm any external terminal refund before entering the reversal.</p>
+<form asp-action="Reverse" asp-route-id="@Model.Id" method="post" data-confirm="Record this payment reversal?">
+<label for="reason">Reason</label><input id="reason" name="reason" class="form-control mb-2" maxlength="500" required>
+<button class="btn btn-outline-danger">Refund</button>
+@if (Model.Status is OrderStatus.Pending or OrderStatus.PendingWaiter or OrderStatus.SentToKitchen) { <button class="btn btn-outline-secondary" name="cancel" value="true">Cancel pending order</button> }
+</form></section>
+}
